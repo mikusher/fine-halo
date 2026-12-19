@@ -1,3 +1,5 @@
+# Gemma 4 E2B port: original training hyperparameters retained.
+# For GRPO, use merged Gemma checkpoints, never original Inkling adapters.
 # Halo 1.3.0 Offline GRPO — Round 3 Iterative On-Policy K=16 (Inkling-2-Mini, r=16 LoRA on merged ckpt-250 r=32 -> r=48)
 # Trains strictly on pure on-policy rollouts generated from `round2_3role_v1/checkpoint-250`:
 #   - Role 3: 240/240 (100%) K=16 Strategy groups (3,750 completions, 91.84% valid, 3.56x richer valid-vs-valid variance, +9.39% top-1 alpha!)
@@ -5,8 +7,9 @@
 #   - Role 1: fresh on-policy Planner V1 groups (Nebius Kimi-K3.1-Pro V2 judge)
 
 model_name_or_path: /tmp/r3_ckpt250_merged
-trust_remote_code: true
-pad_token: "<|endoftext|>"
+trust_remote_code: false
+attn_implementation: sdpa
+pad_token: <pad>
 moe_balancing: none
 
 # --- LoRA (r=16, alpha=32 -> losslessly composes with ckpt-250 r=32,a=64 into single r=48,a=96 adapter!) ---
@@ -14,7 +17,7 @@ use_peft: true
 lora_r: 16
 lora_alpha: 32
 lora_dropout: 0.0
-lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|o_proj)'
 
 # --- Dataset ---
 dataset:
