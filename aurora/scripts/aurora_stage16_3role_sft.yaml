@@ -1,13 +1,15 @@
+# Gemma 4 E2B port: original training hyperparameters retained.
+# For GRPO, use merged Gemma checkpoints, never original Inkling adapters.
 # Halo 1.3.0 Stage-1.6 Unified 3-Role SFT — Inkling-2-Mini (Continuing r=16 LoRA, 1 Epoch, 1x H200)
 # Unifies ALL THREE live production NexusTrade Aurora roles in ONE clean r=16 adapter:
 #   - Role 1 (31.0%, 278 rows): `NexusTrade Aurora Planner V1` (`aurora-planner-v1` JSON + live 89-tool catalog)
 #   - Role 2 (24.5%, 220 rows): Workflow-Stratified Executor V6 (exact 50/50 replay + dynamic-hint ExecGen)
 #   - Role 3 (44.5%, 400 rows): Strategy Authoring SDK + ATR/PriceStdDev/Keyword-BollingerBand patch
 
-model_name_or_path: thinkingmachines/Inkling-2-Mini
-model_revision: fcd43a4241eb71e9f56f5f4d4bb125438cc613d9
-trust_remote_code: true
-pad_token: "<|endoftext|>"
+model_name_or_path: google/gemma-4-E2B-it
+trust_remote_code: false
+attn_implementation: sdpa
+pad_token: <pad>
 moe_balancing: none
 
 # --- Continue single r=16, alpha=32 LoRA (composes cleanly with Round-2 GRPO r=16 -> r=32, alpha=64!) ---
@@ -15,7 +17,7 @@ use_peft: true
 lora_r: 16
 lora_alpha: 32
 lora_dropout: 0.0
-lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|o_proj)'
 
 # --- Dataset ---
 dataset:
@@ -23,7 +25,7 @@ dataset:
 conversation_field: messages
 train_on_completions_only: true
 train_on_last_assistant_only: true
-assistant_message_template: "<|message_model|>"
+assistant_message_template: "<|turn>model\n"
 reasoning_effort_field: reasoning_effort
 test_size: 0.05
 dataset_num_proc: 8
