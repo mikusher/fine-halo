@@ -34,8 +34,8 @@ AURORA_DIR = SCRIPTS_DIR.parent
 sys.path.insert(0, str(SCRIPTS_DIR))
 sys.path.insert(0, str(AURORA_DIR / "vendor" / "nexustrade_sdk"))
 
-DEFAULT_MODEL = "thinkingmachines/Inkling-2-Mini"
-DEFAULT_REV = "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9"
+DEFAULT_MODEL = "google/gemma-4-E2B-it"
+DEFAULT_REV = None
 DEFAULT_EVAL_REPO = "austin-starks/nexustrade-aurora-executor-v1"
 DEFAULT_SUITES = "planner_chrono_39,exec48,constraint_eval_30,authoring_eval_100,test_universe_c"
 
@@ -98,7 +98,7 @@ def _load_allowed_steps_any(data_dir: Path) -> set:
 def _generate_all_suites(
     *,
     model_id: str,
-    model_rev: str,
+    model_rev: Optional[str],
     adapter_repo: Optional[str],
     adapter_subfolder: Optional[str],
     eval_dir: Path,
@@ -114,6 +114,8 @@ def _generate_all_suites(
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     _set_seed(seed)
+    is_gemma = "gemma-4" in model_id.lower()
+    template_kwargs = {"enable_thinking": False} if is_gemma else {"reasoning_effort": "none"}
     out_dir.mkdir(parents=True, exist_ok=True)
     try:
         from halo.model_loading.model_preparation import apply_family_patches, auto_load_model, resolve_build_config
@@ -159,7 +161,7 @@ def _generate_all_suites(
         while i < len(messages_list):
             chunk = messages_list[i : i + cur_bs]
             texts = [
-                tok.apply_chat_template(m, tokenize=False, add_generation_prompt=True, reasoning_effort="none")
+                tok.apply_chat_template(m, tokenize=False, add_generation_prompt=True, **template_kwargs)
                 for m in chunk
             ]
             enc = tok(texts, return_tensors="pt", padding=True, truncation=True, max_length=max_in).to(model.device)
@@ -249,8 +251,8 @@ def _generate_all_suites_sglang(
             "top_p": 1.0,
             "max_tokens": int(max_new),
             "seed": int(req_seed),
-            "reasoning_effort": "none",
-            "chat_template_kwargs": {"reasoning_effort": "none"},
+            **({} if "gemma-4" in served_model.lower() else {"reasoning_effort": "none"}),
+            "chat_template_kwargs": {"enable_thinking": False} if "gemma-4" in served_model.lower() else {"reasoning_effort": "none"},
         }
         req = urllib.request.Request(
             f"{base_url}/chat/completions",
