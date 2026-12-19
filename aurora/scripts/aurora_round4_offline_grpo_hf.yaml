@@ -30,7 +30,7 @@ lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v
 # --- Dataset (download round4_v1/grpo/round4_3role_grpo_v1.jsonl from austin-starks/nexustrade-aurora-executor-v1) ---
 dataset:
   - /mnt/eval_repo/round4_v1/grpo/round4_3role_grpo_v1.jsonl
-reasoning_effort_field: reasoning_effort
+# Native Gemma chat template; dataset reasoning effort is not a supported control.
 test_size: 0.05
 dataset_num_proc: 8
 
