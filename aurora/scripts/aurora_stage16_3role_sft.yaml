@@ -26,7 +26,7 @@ conversation_field: messages
 train_on_completions_only: true
 train_on_last_assistant_only: true
 assistant_message_template: "<|turn>model\n"
-reasoning_effort_field: reasoning_effort
+# Native Gemma chat template; dataset reasoning effort is not a supported control.
 test_size: 0.05
 dataset_num_proc: 8
 packing: true
